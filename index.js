@@ -159,7 +159,7 @@ app.post("/api/reviews", upload.single("src"), (req, res) => {
 
     if (result.error) {
         res.status(400).send(result.error.details[0].message);
-        return;
+        return res.status(400).json({ message: result.error.details[0].message });
     }
 
     // make a review object
