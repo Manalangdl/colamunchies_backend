@@ -159,7 +159,7 @@ app.post("/api/reviews", upload.single("src"), (req, res) => {
 
     if (result.error) {
         res.status(400).send(result.error.details[0].message);
-        return res.status(400).json({ message: result.error.details[0].message });
+        return;
     }
 
     // make a review object
@@ -184,6 +184,56 @@ app.post("/api/reviews", upload.single("src"), (req, res) => {
     Reviews.push(review);
 
     // tell frontend it was a success
+    res.status(200).send(review);
+})
+
+app.put("/api/reviews/:id", upload.single("src"), (req, res) => {
+    // find the review from the put requests
+    let review = Reviews.find( (h) => h.id === parseInt(req.params.id) );
+
+    // if the review isn't found, return to user
+    if (!review) {
+        res.status(400).send("Review with given id not found");
+        return;
+    }
+    // validate new data
+    const result = validateReview(req.body);
+
+    // says if the response is no good
+    if (result.error) {
+        res.status(400).send(result.error.details[0].message);
+        return;
+    }
+
+    // make the proper changes
+    review.name = req.body.name;
+    review.restaurant = req.body.restaurant;
+    review.stars = req.body.stars;
+    review.month = req.body.month;
+    review.day = req.body.day;
+    review.year = req.body.year;
+    review.link = req.body.link;
+    review.review = req.body.review;
+
+    // change the img specifically
+    if (req.file) {
+        review.src = "review-imgs/" + req.file.filename;
+    }
+
+    // send this back to the user
+    res.status(200).send(review);
+})
+
+app.delete("/api/reviews/:id", (req, res) => {
+    const review = Reviews.find( (h) => h.id === parseInt(req.params.id) );
+
+    if (!review) {
+        res.status(404).send("The review with the given id was not found");
+        return;
+    }
+
+    const index = Reviews.indexOf(review);
+    Reviews.splice(index,1);
     res.status(200).send(review);
 })
 
