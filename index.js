@@ -25,7 +25,7 @@ const upload = multer({ storage: storage });
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(()=>{
-    console.log(process.env.MONGODB_URI);
+    console.log(process.env.MONGODB_URI + " here");
     console.log("connected to mongodb");
   })
   .catch((error)=> {
