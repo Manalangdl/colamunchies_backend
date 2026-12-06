@@ -3,6 +3,8 @@ const cors = require("cors");
 const multer = require("multer");
 const app = express();
 const Joi = require("joi");
+const mongoose = require("mongoose");
+require("dotenv").config();
 app.use("/uploads", express.static("uploads"))
 app.use(express.static("public"));
 app.use(express.json());
@@ -18,6 +20,30 @@ const storage = multer.diskStorage({
   });
   
 const upload = multer({ storage: storage });
+
+// in class 12/1
+mongoose
+  .connect(process.env.MONGODB_URI)
+  .then(()=>{
+    console.log("connected to mongodb");
+  })
+  .catch((error)=> {
+    console.log("couldn't connect to mongodb",error);
+  });
+
+const menuSchema = new mongoose.Schema({
+    name: String,
+    restaurant: String,
+    review: String,
+    stars: Number,
+    month: Number,
+    day: Number,
+    year: Number,
+    link: String,
+    src: String
+});
+
+const Menu = mongoose.model("Menu", menuSchema);
 
 // TO DO (MENUS) CAN COPY JSON FILE
 let Reviews = [
@@ -123,7 +149,7 @@ let Reviews = [
 // validation for everything (img/src doesn't require it)
 const validateReview = (review) => {
     const schema = Joi.object({
-        id: Joi.allow(""),
+        _id: Joi.allow(""),
         name: Joi.string().min(3).required(),
         restaurant: Joi.string().min(3).required(),
         review: Joi.string().required(),
@@ -143,19 +169,16 @@ app.get("/", (req, res) => {
 });
 
 // get request 
-app.get("/api/reviews", (req,res)=>{
-    res.send(Reviews);
+app.get("/api/reviews", async (req,res)=>{
+    const reviews = await Menu.find();
+    res.send(reviews);
 });
 
 // post request 
-app.post("/api/reviews", upload.single("src"), (req, res) => {
+app.post("/api/reviews", upload.single("src"), async (req, res) => {
 
-    console.log("prevalidation");
-    console.log(req.body);
     // validate the request
     const result = validateReview(req.body);
-
-    console.log("postvalidation")
 
     if (result.error) {
         res.status(400).send(result.error.details[0].message);
@@ -163,8 +186,41 @@ app.post("/api/reviews", upload.single("src"), (req, res) => {
     }
 
     // make a review object
-    const review = {
-        id: Reviews.length + 1,
+    let review = new Menu({
+        name: req.body.name,
+        restaurant: req.body.restaurant,
+        review: req.body.review,
+        stars: req.body.stars,
+        month: req.body.month,
+        day: req.body.day,
+        year: req.body.year,
+        link: req.body.link,
+    })
+
+    // add the image to the review object
+    if (req.file) {
+        review.src = "review-imgs/" + req.file.filename;
+    }
+
+    // add to the Reviews list
+    const newReview = await review.save();
+
+    // tell frontend it was a success
+    res.status(200).send(newReview);
+})
+
+app.put("/api/reviews/:id", upload.single("src"), async (req, res) => {
+    // validate new data
+    const result = validateReview(req.body);
+
+    // says if the response is no good
+    if (result.error) {
+        res.status(400).send(result.error.details[0].message);
+        return;
+    }
+
+    // make a review object
+    let fieldsToUpdate = {
         name: req.body.name,
         restaurant: req.body.restaurant,
         review: req.body.review,
@@ -175,65 +231,22 @@ app.post("/api/reviews", upload.single("src"), (req, res) => {
         link: req.body.link,
     }
 
-    // add the image to the review object
-    if (req.file) {
-        review.src = "review-imgs/" + req.file.filename;
-    }
-
-    // add to the Reviews list
-    Reviews.push(review);
-
-    // tell frontend it was a success
-    res.status(200).send(review);
-})
-
-app.put("/api/reviews/:id", upload.single("src"), (req, res) => {
-    // find the review from the put requests
-    let review = Reviews.find( (h) => h.id === parseInt(req.params.id) );
-
-    // if the review isn't found, return to user
-    if (!review) {
-        res.status(400).send("Review with given id not found");
-        return;
-    }
-    // validate new data
-    const result = validateReview(req.body);
-
-    // says if the response is no good
-    if (result.error) {
-        res.status(400).send(result.error.details[0].message);
-        return;
-    }
-
-    // make the proper changes
-    review.name = req.body.name;
-    review.restaurant = req.body.restaurant;
-    review.stars = req.body.stars;
-    review.month = req.body.month;
-    review.day = req.body.day;
-    review.year = req.body.year;
-    review.link = req.body.link;
-    review.review = req.body.review;
-
     // change the img specifically
     if (req.file) {
-        review.src = "review-imgs/" + req.file.filename;
+        fieldsToUpdate.src = "review-imgs/" + req.file.filename;
     }
+
+    const wentThrough = await Menu.updateOne(
+        {_id: req.params.id},
+        fieldsToUpdate
+    );
 
     // send this back to the user
-    res.status(200).send(review);
+    res.status(200).send(wentThrough);
 })
 
-app.delete("/api/reviews/:id", (req, res) => {
-    const review = Reviews.find( (h) => h.id === parseInt(req.params.id) );
-
-    if (!review) {
-        res.status(404).send("The review with the given id was not found");
-        return;
-    }
-
-    const index = Reviews.indexOf(review);
-    Reviews.splice(index,1);
+app.delete("/api/reviews/:id", async (req, res) => {
+    const review = await Menu.findByIdAndDelete(req.params.id);
     res.status(200).send(review);
 })
 
