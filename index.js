@@ -1,11 +1,10 @@
-require("dotenv").config();
-
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
 const app = express();
 const Joi = require("joi");
 const mongoose = require("mongoose");
+require("dotenv").config();
 app.use("/uploads", express.static("uploads"))
 app.use(express.static("public"));
 app.use(express.json());
@@ -26,6 +25,7 @@ const upload = multer({ storage: storage });
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(()=>{
+    console.log(process.env.MONGODB_URI);
     console.log("connected to mongodb");
   })
   .catch((error)=> {
