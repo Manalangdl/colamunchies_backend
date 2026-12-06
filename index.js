@@ -1,10 +1,11 @@
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
 const app = express();
 const Joi = require("joi");
 const mongoose = require("mongoose");
-require("dotenv").config();
 app.use("/uploads", express.static("uploads"))
 app.use(express.static("public"));
 app.use(express.json());
@@ -150,14 +151,14 @@ let Reviews = [
 const validateReview = (review) => {
     const schema = Joi.object({
         _id: Joi.allow(""),
-        name: Joi.string().min(3).required(),
-        restaurant: Joi.string().min(3).required(),
+        name: Joi.string().required(),
+        restaurant: Joi.string().required(),
         review: Joi.string().required(),
         stars: Joi.number().required(),
         month: Joi.number().required(),
         day: Joi.number().required(),
         year: Joi.number().required(),
-        link: Joi.string().min(12).required(),
+        link: Joi.string().required(),
     });
 
     return schema.validate(review);
